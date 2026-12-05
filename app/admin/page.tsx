@@ -3,7 +3,7 @@ import { setVerified } from "@/app/actions";
 import { requireProfile } from "@/lib/access";
 import { listProfiles } from "@/lib/queries";
 
-/** Ověřování uživatelů adminem (odznak „Ověřeno“). Admina nastavuje profiles.is_admin v DB. */
+/** Ověřování uživatelů adminem (odznak „Ověřeno“). Admina určuje env ADMIN_EMAILS. */
 export default async function AdminPage() {
   const profile = await requireProfile();
   if (!profile.isAdmin) notFound();

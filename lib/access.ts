@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { currentUser, requireUser } from "@/lib/auth";
+import { currentUser, isAdmin, requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/schema";
 
@@ -17,13 +17,18 @@ async function ensureProfile(user: { id: string; name: string; email: string }) 
   return created ?? (await db().select().from(profiles).where(eq(profiles.userId, user.id)))[0];
 }
 
+// Admina určuje env ADMIN_EMAILS, ne sloupec profiles.is_admin (ten se už nepoužívá).
+async function profileOf(user: { id: string; name: string; email: string }) {
+  return { ...(await ensureProfile(user)), isAdmin: isAdmin(user) };
+}
+
 /** Přihlášený uživatel s profilem, nebo null. */
 export async function currentProfile() {
   const user = await currentUser();
-  return user ? ensureProfile(user) : null;
+  return user ? profileOf(user) : null;
 }
 
 /** Přihlášený uživatel s profilem; jinak vyhodí chybu (pro server actions). */
 export async function requireProfile() {
-  return ensureProfile(await requireUser());
+  return profileOf(await requireUser());
 }

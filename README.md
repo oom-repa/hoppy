@@ -11,7 +11,7 @@ P2P půjčovna aut („Airbnb pro auta“): kdo má auto, nabídne ho; kdo potř
 3. **Hledání** (`/`): město/část (bez diakritiky), termín od–do – ukáže jen auta volná v celém rozsahu, filtry převodovka, palivo, max. cena, počet míst.
 4. **Rezervace** (`/auto/[id]` → `/rezervace/[id]`): žádost s termínem a účelem cesty → vlastník přijme/odmítne. Po potvrzení se oběma stranám odkryjí kontakty, SPZ a místo předání. Stavy `requested → confirmed → handed_over → returned`, případně `cancelled`.
 5. **Předávací protokol**: při předání i vrácení jedna strana vyplní tachometr, nádrž (čtvrtiny), aspoň 4 fotky a poškození, druhá ho potvrdí → protokol se uzamkne a rezervace se posune. Po vrácení appka spočítá ujeté km a překročení limitu (jen informativně).
-6. **Hodnocení a důvěra**: po vrácení oboustranně 1–5 hvězd + text; průměr na profilu i u auta, počet úspěšných zápůjček, člen od, odznak „Ověřeno“ (admin v `/admin`; admina určuje `profiles.is_admin` v DB).
+6. **Hodnocení a důvěra**: po vrácení oboustranně 1–5 hvězd + text; průměr na profilu i u auta, počet úspěšných zápůjček, člen od, odznak „Ověřeno“ (admin v `/admin`; admina určuje env `ADMIN_EMAILS` – čárkami oddělený seznam e-mailů).
 
 **Soukromí:** SPZ, místo předání a kontakty se čtou jen v `getOwnCar` (vlastník) a `getBookingForParty` (strany rezervace, až od potvrzení) v `lib/queries.ts`. Zápisy kontrolují vlastníka nebo strany rezervace v `app/actions.ts`.
 

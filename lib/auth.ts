@@ -31,3 +31,17 @@ export async function requireUser() {
   if (!user) throw new Error("Nepřihlášený uživatel");
   return user;
 }
+
+/** Admin = e-mail je v env ADMIN_EMAILS (čárkami oddělený seznam). */
+export function isAdmin(user: { email: string } | null) {
+  if (!user?.email) return false;
+  const admins = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase());
+  return admins.includes(user.email.toLowerCase());
+}
+
+/** Přihlášený admin; jinak vyhodí chybu (pro admin server actions a stránky). */
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (!isAdmin(user)) throw new Error("Jen pro admina");
+  return user;
+}

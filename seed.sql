@@ -1,7 +1,7 @@
 -- Fiktivní ukázková data: 6 aut ve 2 městech, 1 blokace, 2 rezervace (1 vrácená s hotovými protokoly a hodnocením).
 -- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je scripts/seed.mjs).
 -- Předpoklad: v appce jsou zaregistrované účty demo@hoppy-demo.cz a soused@hoppy-demo.cz.
--- Spouští se jednou: npm run db:seed. Demo účet je admin a ověřený.
+-- Spouští se jednou: npm run db:seed. Demo účet je ověřený; adminem ho dělá env ADMIN_EMAILS (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@hoppy-demo.cz');

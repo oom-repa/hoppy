@@ -4,6 +4,7 @@ import { and, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/access";
+import { requireAdmin } from "@/lib/auth";
 import {
   ACTIVE_STATUSES,
   MAX_CAR_PHOTOS,
@@ -45,8 +46,7 @@ export async function saveProfile(form: FormData) {
 
 /** Admin: ověření uživatele (odznak „Ověřeno“). */
 export async function setVerified(userId: string, verified: boolean) {
-  const admin = await requireProfile();
-  if (!admin.isAdmin) throw new Error("Jen pro admina");
+  await requireAdmin();
   await db().update(profiles).set({ verified }).where(eq(profiles.userId, userId));
   revalidatePath("/admin");
 }
