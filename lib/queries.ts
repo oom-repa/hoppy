@@ -31,11 +31,13 @@ const publicColumns = {
   status: cars.status,
 };
 
+// Podkotazy píšeme s explicitním "cars.id": Drizzle by u jednotabulkového dotazu vypsal jen "id"
+// a uvnitř podkotazu by se to vztáhlo k jeho vlastní tabulce.
 const firstPhoto = sql<string | null>`(
-  SELECT storage_key FROM car_photos p WHERE p.car_id = ${cars.id} ORDER BY p.position LIMIT 1
+  SELECT storage_key FROM car_photos p WHERE p.car_id = cars.id ORDER BY p.position LIMIT 1
 )`;
-const carRating = sql<number | null>`(SELECT avg(stars)::float FROM reviews r WHERE r.car_id = ${cars.id})`;
-const carReviewCount = sql<number>`(SELECT count(*)::int FROM reviews r WHERE r.car_id = ${cars.id})`;
+const carRating = sql<number | null>`(SELECT avg(stars)::float FROM reviews r WHERE r.car_id = cars.id)`;
+const carReviewCount = sql<number>`(SELECT count(*)::int FROM reviews r WHERE r.car_id = cars.id)`;
 const cardColumns = { ...publicColumns, photoKey: firstPhoto, rating: carRating, reviewCount: carReviewCount };
 
 const containsText = (column: AnyPgColumn, value: string) =>
@@ -45,8 +47,8 @@ const activeStatuses = sql.raw(ACTIVE_STATUSES.map((s) => `'${s}'`).join(", "));
 
 /** Auto je volné v celém rozsahu: žádná blokace ani potvrzená rezervace se nepřekrývá. */
 const freeBetween = (from: string, to: string) => sql`
-  NOT EXISTS (SELECT 1 FROM car_blocks b WHERE b.car_id = ${cars.id} AND b.date_from <= ${to} AND b.date_to >= ${from})
-  AND NOT EXISTS (SELECT 1 FROM bookings k WHERE k.car_id = ${cars.id} AND k.status IN (${activeStatuses})
+  NOT EXISTS (SELECT 1 FROM car_blocks b WHERE b.car_id = cars.id AND b.date_from <= ${to} AND b.date_to >= ${from})
+  AND NOT EXISTS (SELECT 1 FROM bookings k WHERE k.car_id = cars.id AND k.status IN (${activeStatuses})
                   AND k.date_from <= ${to} AND k.date_to >= ${from})`;
 
 export async function searchCars(f: SearchFilters) {
