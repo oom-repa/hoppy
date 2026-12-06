@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { CarCard } from "@/components/car-card";
+import { currentProfile } from "@/lib/access";
 import { FUELS, GEARBOXES, formatRange, parseFilters } from "@/lib/cars";
+import { ensureDemoData } from "@/lib/demo-data";
 import { activeCities, searchCars } from "@/lib/queries";
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
+  // Přihlášený bez aut a výpůjček dostane ukázková data (profil musí existovat kvůli rezervacím).
+  const profile = await currentProfile();
+  if (profile) await ensureDemoData(profile.userId);
   const filters = parseFilters(await searchParams);
   const [results, cities] = await Promise.all([searchCars(filters), activeCities()]);
   const today = new Date().toISOString().slice(0, 10);
