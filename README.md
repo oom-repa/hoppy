@@ -1,8 +1,55 @@
 # hoppy
 
-P2P půjčovna aut („Airbnb pro auta“): kdo má auto, nabídne ho; kdo potřebuje, půjčí si od souseda. Appka řeší inzerci, hledání volného auta, rezervační žádost, předávací protokol a hodnocení. Platba, kauce, smlouva a pojištění probíhají **mimo platformu** (appka to říká na každé stránce). Zadání: [Trello karta](https://trello.com/c/0XMM6qZa).
+P2P půjčovna aut („Airbnb pro auta“): kdo má auto, nabídne ho; kdo potřebuje, půjčí si od souseda. Appka řeší inzerci, hledání volného auta, rezervační žádost, předávací protokol a hodnocení. Platba, kauce, smlouva a pojištění probíhají **mimo platformu** (appka to říká na každé stránce).
 
 **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind, Neon Postgres (Frankfurt) + Drizzle (jen query builder), Neon Auth (Managed Better Auth, e-mail + heslo), Neon Object Storage (privátní bucket, presigned URL). Hosting Vercel (`fra1`), `Dockerfile` jako záložní cesta.
+
+## Kontext
+
+Co appka řeší a proč. Tahle sekce je zadání pro vývojáře a coding agenty; zbytek README popisuje, co je hotové a jak to spustit.
+
+### Problém
+Auta většinu času stojí. Kdo auto má, mohl by ho půjčit; kdo ho potřebuje jen občas, nemusel by ho vlastnit. Podobné služby u nás existovaly a skončily.
+
+### Pro koho
+Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rodinné sdílení jednoho auta, ale o půjčovnu mezi lidmi.
+
+### Co má appka dělat
+- Inzerát auta: značka a model, rok, palivo, převodovka, místa, SPZ (soukromá), 1–6 fotek, město a část, cena za den a za víkend, kauce informativně, limit kilometrů, podmínky, stav.
+- Dostupnost: majitel blokuje termíny v kalendáři; potvrzené rezervace blokují samy.
+- Hledání podle města a termínu ukazuje jen auta volná v celém rozsahu; filtry převodovka, palivo, cena, místa.
+- Rezervace je jádro: žádost s termínem a účelem cesty, majitel přijme nebo odmítne. Stavy: požádáno, potvrzeno, předáno, vráceno, zrušeno.
+- SPZ, kontakty a místo předání se odkryjí až po potvrzení.
+- Předávací protokol při předání i vrácení: tachometr, nádrž, aspoň čtyři fotky, poznámka o poškození. Po potvrzení oběma stranami se uzamkne. Vrácení dopočítá ujeté kilometry a překročení limitu, jen informativně.
+- Hodnocení hvězdami oběma směry, průměr na profilu i autě.
+- Profil: počet úspěšných zápůjček, člen od, ověření správcem.
+- Auto nesmí mít překrývající se potvrzené rezervace ani blokace.
+- Na každé stránce věta, že platbu, kauci, smlouvu a pojištění si strany sjednávají mimo platformu a mají si ověřit, že pojistka zapůjčení kryje.
+
+### Co záměrně není v rozsahu
+- Platby a kauce v systému, pojištění, ověřování řidičských průkazů, sledování polohy, proměnlivé ceny, chat, mobilní appky.
+
+### Hotovo, když
+1. Majitel zveřejní auto s kalendářem; SPZ není veřejná.
+2. Zájemce najde volné auto v termínu a pošle žádost, po potvrzení si strany vymění kontakty.
+3. Předání i vrácení má uzamčený protokol s fotkami a tachometrem.
+4. Kolize termínů nejsou možné; hodnocení se propisuje.
+
+### Kde je potenciál a co má prototyp ověřit
+- Model existuje a je těžký: ve světě přežilo málo služeb, řada skončila.
+- Appka sama by fungovat mohla, ale bez vyřešeného pojištění nemá cenu ji rozjíždět.
+- Ověřit: půjčili by lidé auto takhle a co by k tomu potřebovali (pojištění, kauce, ověření řidiče)?
+
+### Rizika a hranice
+- Pojištění a odpovědnost jsou hlavní problém a největší riziko celé kategorie: kdo ručí, spory o poškození.
+- Nízká vytíženost a potřeba hustoty aut v místě.
+- Nápad je v archivu.
+
+### Zásady pro prototyp
+- Řeší se hlavní průchod, ne okrajové stavy. Appka má vypadat jako hotový produkt, uvnitř zůstat jednoduchá.
+- Nemusí být v produkční kvalitě, ale musí jít snadno hlásit a rychle opravovat chyby.
+- Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
+- Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
 ## Jak to funguje
 
