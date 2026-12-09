@@ -95,19 +95,19 @@ Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_E
 
 ### Demo přihlášení
 
-Na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“; ručně jde zadat jméno a heslo `demo`:
+Na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“ (např. „Majitel Marek – majitel.marek“); ručně jde zadat jméno a heslo `demo`. Na každou roli je jeden personalizovaný účet:
 
-| Jméno | Heslo | Role a ukázková data |
-| --- | --- | --- |
-| `demo1` | `demo` | zájemce se schválenou výpůjčkou majitelova Golfu (může vyplnit předávací protokol) |
-| `demo2` | `demo` | majitel dvou aut s čekající žádostí od souseda |
-| `demo3` | `demo` | provozovatel – administrace a ověřování uživatelů (admin natvrdo v kódu) |
+| Jméno | Heslo | Jméno v appce | Role a ukázková data |
+| --- | --- | --- | --- |
+| `zajemce.jan` | `demo` | Jan Veselý | zájemce se schválenou výpůjčkou Markova Golfu (může vyplnit předávací protokol) |
+| `majitel.marek` | `demo` | Marek Dvořák | majitel dvou aut s čekající žádostí od souseda |
+| `provozovatel` | `demo` | Provozovatel Hoppy | provozovatel – administrace a ověřování uživatelů (admin natvrdo v kódu) |
 
-Starší `demo` / `demo` funguje dál jako alias provozovatele. Server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail účtu (`…@hoppy-demo.cz`, uživatel ho nevidí) a skutečné heslo z env `DEMO_PASSWORD` (sensitive, aspoň 8 znaků).
+Seznam je v `lib/demo-accounts.mjs`. Skryté aliasy (na stránce se neukazují): `demo` / `demo` = provozovatel, starší `demo1`–`demo3` = zájemce, majitel, provozovatel. Server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail účtu (`…@hoppy-demo.cz`, uživatel ho nevidí) a skutečné heslo z env `DEMO_PASSWORD` (sensitive, aspoň 8 znaků).
 
 **Účty vznikají samy, nic se neregistruje ani nespouští ručně:**
 
-1. Při produkčním buildu `vercel-build` po migracích běží `scripts/demo-setup.mjs` (`lib/demo-setup.mjs`): chybějící demo účty (včetně pomocného `soused@`, který v datech půjčuje a žádá o auta) založí přes sign-up endpoint Neon Auth (`<NEON_AUTH_BASE_URL>/sign-up/email`, Origin = produkční adresa z trusted domains). Kdyby sign-up selhal (např. blokující webhook starší nasazené verze), zapíše účet přímo do schématu `neon_auth` s hashem hesla ve formátu Better Auth (scrypt). Demo účty označí jako ověřené (`emailVerified`), takže je případné povinné ověření e-mailu neblokuje. Pak spustí idempotentní `seed.sql` a nahraje fotky do Object Storage. Chyba build nezastaví, jen se vypíše.
-2. Pojistka: první demo přihlášení na instanci appky totéž zopakuje (chybějící účty založí, seed doplní), takže přihlášení funguje, i když build účty založit nestihl.
+1. Při produkčním buildu `vercel-build` po migracích běží `scripts/demo-setup.mjs` (`lib/demo-setup.mjs`): chybějící demo účty (včetně pomocného `soused@`, který v datech půjčuje a žádá o auta) založí přes sign-up endpoint Neon Auth (`<NEON_AUTH_BASE_URL>/sign-up/email`, Origin = produkční adresa z trusted domains). Kdyby sign-up selhal (např. blokující webhook starší nasazené verze), zapíše účet přímo do schématu `neon_auth` s hashem hesla ve formátu Better Auth (scrypt). Demo účty označí jako ověřené (`emailVerified`), takže je případné povinné ověření e-mailu neblokuje. Pak spustí idempotentní `seed.sql`, srovná jména demo účtů (v `neon_auth` i v profilech) podle `lib/demo-accounts.mjs` a nahraje fotky do Object Storage. Chyba build nezastaví, jen se vypíše.
+2. Pojistka: první demo přihlášení na instanci appky totéž zopakuje (chybějící účty založí, seed a jména doplní), takže přihlášení funguje, i když build účty založit nestihl.
 
 Demo účty nedostávají automatická ukázková data z `lib/demo-data.ts` (mají vlastní ze `seed.sql`) a registrace (i blokující webhook) je pro ně povolená i mimo `ALLOWED_EMAILS`.

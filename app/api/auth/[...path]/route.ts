@@ -24,7 +24,7 @@ export async function POST(request: Request, context: Context) {
   return auth().handler().POST(request, context);
 }
 
-/** Přihlášení demo jménem (`demo1`…`demo3`, alias `demo`) a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD). */
+/** Přihlášení demo jménem (`majitel.marek`…, aliasy `demo`, `demo1`–`demo3`) a heslem `demo` přepíše na demo účet (heslo z env DEMO_PASSWORD). */
 async function withDemoLogin(request: Request): Promise<Request> {
   const body = await request.clone().json().catch(() => null);
   if (!body) return request;

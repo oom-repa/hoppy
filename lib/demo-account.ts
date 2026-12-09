@@ -1,5 +1,5 @@
 /**
- * Demo účty pro každou roli: přihlášení jménem `demo1`–`demo3` a heslem `demo` (seznam v lib/demo-accounts.mjs).
+ * Demo účty pro každou roli: přihlášení jménem `zajemce.jan`, `majitel.marek`, `provozovatel` a heslem `demo` (seznam v lib/demo-accounts.mjs).
  * Neon Auth chce e-mail a heslo aspoň 8 znaků, proto server (app/api/auth) před přihlášením přeloží demo jméno
  * na technický e-mail demo účtu a heslo z env `DEMO_PASSWORD`. Účty zakládá sám build (scripts/demo-setup.mjs)
  * a pro jistotu i první demo přihlášení (lib/demo-setup.mjs).
@@ -26,7 +26,7 @@ export function isDemoEmail(email: string | null | undefined): boolean {
   return DEMO_EMAILS.includes((email ?? "").trim().toLowerCase());
 }
 
-/** Demo jméno (`demo1`…, alias `demo`) → účet; jinak undefined. */
+/** Demo jméno (`majitel.marek`…, skryté aliasy `demo`, `demo1`–`demo3`) → účet; jinak undefined. */
 export function findDemoAccount(login: string) {
   const name = login.trim().toLowerCase();
   const target = (DEMO_LOGIN_ALIASES as Record<string, string>)[name] ?? name;

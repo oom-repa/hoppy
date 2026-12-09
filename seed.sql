@@ -3,7 +3,7 @@
 -- Spouští se sám při buildu (scripts/demo-setup.mjs, po migracích) hned po založení demo účtů demo@, soused@,
 -- majitel@ a zajemce@hoppy-demo.cz (lib/demo-accounts.mjs); lokálně npm run db:seed.
 -- Oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
--- Účet demo@ je provozovatel (demo3, alias demo); adminem je natvrdo v lib/auth.ts (sloupec is_admin se už nepoužívá).
+-- Účet demo@ je provozovatel (přihlášení `provozovatel`, alias demo); adminem je natvrdo v lib/auth.ts (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@hoppy-demo.cz');
@@ -22,7 +22,7 @@ BEGIN
   END IF;
 
   INSERT INTO profiles (user_id, name, email, phone, verified, is_admin) VALUES
-    (demo, 'Dana Demová', 'demo@hoppy-demo.cz', '+420 600 000 001', true, true),
+    (demo, 'Provozovatel Hoppy', 'demo@hoppy-demo.cz', '+420 600 000 001', true, true),
     (soused, 'Petr Soused', 'soused@hoppy-demo.cz', '+420 600 000 002', true, false)
   ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone,
     verified = EXCLUDED.verified, is_admin = EXCLUDED.is_admin;
@@ -56,7 +56,7 @@ BEGIN
   -- Vlastník má Fabii za týden na tři dny pro sebe.
   INSERT INTO car_blocks (car_id, date_from, date_to, reason) VALUES (fabia, current_date + 7, current_date + 9, 'own');
 
-  -- 1) Hotová zápůjčka: Dana si půjčila Octavii, oba protokoly uzamčené, oboustranné hodnocení.
+  -- 1) Hotová zápůjčka: provozovatel si půjčil Octavii, oba protokoly uzamčené, oboustranné hodnocení.
   INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
   VALUES (octavia, soused, demo, current_date - 21, current_date - 19, 'Víkend na chalupě v Krkonoších, 2 dospělí a pes v boxu.', 'returned')
   RETURNING id INTO done;
@@ -67,13 +67,13 @@ BEGIN
     (done, demo, soused, octavia, 5, 'Auto čisté a natankované, předání bez problémů.'),
     (done, soused, demo, NULL, 5, 'Vráceno včas a v pořádku, doporučuji.');
 
-  -- 2) Potvrzená budoucí rezervace: Petr si půjčí Danin Golf.
+  -- 2) Potvrzená budoucí rezervace: Petr si půjčí provozovatelův Golf.
   INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
   SELECT id, demo, soused, current_date + 14, current_date + 16, 'Cesta na svatbu do Olomouce.', 'confirmed'
   FROM cars WHERE owner_id = demo AND model = 'Golf';
 END $$;
 
--- Demo účty rolí (lib/demo-account.ts): majitel se dvěma auty a čekající žádostí, zájemce se schválenou výpůjčkou
+-- Demo účty rolí (lib/demo-accounts.mjs): majitel.marek (Marek Dvořák) se dvěma auty a čekající žádostí, zajemce.jan (Jan Veselý) se schválenou výpůjčkou
 -- majitelova auta. Zájemce tak může hned vyplnit předávací protokol a majitel ho potvrdit.
 DO $$
 DECLARE
@@ -92,8 +92,8 @@ BEGIN
   END IF;
 
   INSERT INTO profiles (user_id, name, email, phone, verified) VALUES
-    (majitel, 'Marek Majitel', 'majitel@hoppy-demo.cz', '+420 600 000 003', true),
-    (zajemce, 'Zuzana Zájemcová', 'zajemce@hoppy-demo.cz', '+420 600 000 004', true)
+    (majitel, 'Marek Dvořák', 'majitel@hoppy-demo.cz', '+420 600 000 003', true),
+    (zajemce, 'Jan Veselý', 'zajemce@hoppy-demo.cz', '+420 600 000 004', true)
   ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, verified = EXCLUDED.verified;
 
   INSERT INTO cars (owner_id, make, model, year, fuel, gearbox, seats, city, district, price_day, price_weekend,

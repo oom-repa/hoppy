@@ -67,10 +67,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               className="btn w-full text-left"
             >
               <span className="block font-medium">
-                Vyzkoušet jako {account.role.toLowerCase()}{" "}
-                <span className="font-normal text-stone-500">
-                  ({account.login} – {account.role.toLowerCase()})
-                </span>
+                Vyzkoušet jako {account.label} <span className="font-normal text-stone-500">– {account.login}</span>
               </span>
               <span className="block text-xs text-stone-500">{account.description}</span>
             </button>
