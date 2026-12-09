@@ -1,7 +1,8 @@
 -- Fiktivní ukázková data: 6 aut ve 2 městech, 1 blokace, 2 rezervace (1 vrácená s hotovými protokoly a hodnocením).
 -- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je scripts/seed.mjs).
--- Předpoklad: v appce jsou zaregistrované účty demo@hoppy-demo.cz a soused@hoppy-demo.cz.
--- Spouští se jednou: npm run db:seed. Demo účet je ověřený; adminem ho dělá env ADMIN_EMAILS (sloupec is_admin se už nepoužívá).
+-- Předpoklad: v appce jsou zaregistrované účty demo@, soused@, majitel@ a zajemce@hoppy-demo.cz (heslo demo účtů = env DEMO_PASSWORD).
+-- Spouští se npm run db:seed; oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
+-- Demo účet (demo / demo) je provozovatel; adminem ho dělá env ADMIN_EMAILS (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@hoppy-demo.cz');
@@ -69,4 +70,50 @@ BEGIN
   INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
   SELECT id, demo, soused, current_date + 14, current_date + 16, 'Cesta na svatbu do Olomouce.', 'confirmed'
   FROM cars WHERE owner_id = demo AND model = 'Golf';
+END $$;
+
+-- Demo účty rolí (lib/demo-account.ts): majitel se dvěma auty a čekající žádostí, zájemce se schválenou výpůjčkou
+-- majitelova auta. Zájemce tak může hned vyplnit předávací protokol a majitel ho potvrdit.
+DO $$
+DECLARE
+  majitel text := (SELECT id::text FROM neon_auth."user" WHERE email = 'majitel@hoppy-demo.cz');
+  zajemce text := (SELECT id::text FROM neon_auth."user" WHERE email = 'zajemce@hoppy-demo.cz');
+  soused text := (SELECT id::text FROM neon_auth."user" WHERE email = 'soused@hoppy-demo.cz');
+  golf uuid;
+  fabia uuid;
+BEGIN
+  IF majitel IS NULL OR zajemce IS NULL OR soused IS NULL THEN
+    RAISE EXCEPTION 'Nejdřív zaregistrujte majitel@, zajemce@ a soused@hoppy-demo.cz';
+  END IF;
+  IF EXISTS (SELECT 1 FROM cars WHERE owner_id = majitel) THEN
+    RAISE NOTICE 'seed: data demo rolí už existují';
+    RETURN;
+  END IF;
+
+  INSERT INTO profiles (user_id, name, email, phone, verified) VALUES
+    (majitel, 'Marek Majitel', 'majitel@hoppy-demo.cz', '+420 600 000 003', true),
+    (zajemce, 'Zuzana Zájemcová', 'zajemce@hoppy-demo.cz', '+420 600 000 004', true)
+  ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, verified = EXCLUDED.verified;
+
+  INSERT INTO cars (owner_id, make, model, year, fuel, gearbox, seats, city, district, price_day, price_weekend,
+                    deposit, km_limit, min_driver_age, no_smoking, no_pets, conditions, description, plate, pickup_place)
+  VALUES (majitel, 'Volkswagen', 'Golf Variant', 2020, 'nafta', 'manual', 5, 'Praha', 'Dejvice', 1000, 1700, 6000, 300, 21, true, false,
+          'vracet s plnou nádrží', 'Úsporné kombi s velkým kufrem, tempomat, Android Auto.', '1AX 0007', 'Fiktivní 4, Praha 6 – parkoviště u kostela')
+  RETURNING id INTO golf;
+  INSERT INTO cars (owner_id, make, model, year, fuel, gearbox, seats, city, district, price_day, price_weekend,
+                    deposit, km_limit, min_driver_age, no_smoking, no_pets, conditions, description, plate, pickup_place)
+  VALUES (majitel, 'Škoda', 'Fabia', 2019, 'benzin', 'manual', 5, 'Praha', 'Holešovice', 600, 1000, 3000, 200, 18, true, true,
+          '', 'Malé auto do města, parkovací senzory.', '1AX 0008', 'Ukázková 15, Praha 7 – dvůr, zazvonit na správce')
+  RETURNING id INTO fabia;
+  INSERT INTO car_photos (car_id, storage_key, position) VALUES
+    (golf, 'seed/03-golf.jpg', 0),
+    (fabia, 'seed/02-fabia.jpg', 0);
+
+  -- Schválená výpůjčka zájemce: majitelův Golf, předání zatím neproběhlo.
+  INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
+  VALUES (golf, majitel, zajemce, current_date + 3, current_date + 5, 'Služební cesta do Plzně, vrátím natankované.', 'confirmed');
+
+  -- Čekající žádost u majitele: soused chce Fabii.
+  INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
+  VALUES (fabia, majitel, soused, current_date + 10, current_date + 12, 'Potřebuji odvézt nový nábytek a pár krabic.', 'requested');
 END $$;

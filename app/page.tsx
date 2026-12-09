@@ -8,7 +8,7 @@ import { activeCities, searchCars } from "@/lib/queries";
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[]>> }) {
   // Přihlášený bez aut a výpůjček dostane ukázková data (profil musí existovat kvůli rezervacím).
   const profile = await currentProfile();
-  if (profile) await ensureDemoData(profile.userId);
+  if (profile) await ensureDemoData(profile.userId, profile.email);
   const filters = parseFilters(await searchParams);
   const [results, cities] = await Promise.all([searchCars(filters), activeCities()]);
   const today = new Date().toISOString().slice(0, 10);

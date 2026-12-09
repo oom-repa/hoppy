@@ -69,8 +69,8 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 - `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
 - `lib/` – `cars.ts` (číselníky, termíny, cena, km, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `upload.ts` (zmenšení a nahrání fotek z prohlížeče), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
-- `seed.sql` + `seed/photos` + `npm run db:seed` – 6 fiktivních aut v Praze a Brně, 2 rezervace (1 vrácená s protokoly); fotky jsou generované ilustrace
-- `lib/demo-data.ts` – kdo nemá auto ani výpůjčku, dostane po přihlášení ukázkové auto, žádost o něj od souseda a svou žádost o sousedovo auto
+- `seed.sql` + `seed/photos` + `npm run db:seed` – 6 fiktivních aut v Praze a Brně, 2 rezervace (1 vrácená s protokoly) a data demo účtů rolí (2 auta majitele, schválená výpůjčka zájemce, čekající žádost); fotky jsou generované ilustrace
+- `lib/demo-data.ts` – kdo nemá auto ani výpůjčku (kromě demo účtů), dostane po přihlášení ukázkové auto, žádost o něj od souseda a svou žádost o sousedovo auto
 - `tests/` – `node --test`; `e2e/live.mjs` – průchod celým tokem na živé adrese (Playwright, zakládá fiktivní účty `e2e-*@hoppy-demo.cz`)
 
 ## Spuštění
@@ -79,7 +79,7 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
-npm run dev                  # zaregistrujte demo@ a soused@hoppy-demo.cz
+npm run dev                  # zaregistrujte demo@, soused@, majitel@ a zajemce@hoppy-demo.cz (demo účty s heslem z DEMO_PASSWORD)
 npm run db:seed
 npm test && npm run lint && npm run build
 ```
@@ -92,4 +92,12 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@hoppy-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+Demo účet pro každou roli (`lib/demo-account.ts`), heslo vždy `demo`; server jméno přeloží na e-mail demo účtu, skutečné heslo všech demo účtů je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive). Přihlašovací stránka je nabízí jako tlačítka „Vyzkoušet jako …“:
+
+| Jméno | Účet | Role a data ze seedu |
+| --- | --- | --- |
+| `demo-zajemce` | `zajemce@hoppy-demo.cz` | zájemce se schválenou výpůjčkou majitelova Golfu (může vyplnit předávací protokol) |
+| `demo-majitel` | `majitel@hoppy-demo.cz` | majitel dvou aut s čekající žádostí od souseda |
+| `demo` | `demo@hoppy-demo.cz` | provozovatel – administrace (musí být v `ADMIN_EMAILS`) |
+
+Demo účty nedostávají automatická ukázková data z `lib/demo-data.ts` (mají vlastní ze `seed.sql`) a registrace je pro ně povolená i mimo `ALLOWED_EMAILS`.
