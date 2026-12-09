@@ -51,3 +51,11 @@ export function resolveDemoLogin(
   }
   return { email, password };
 }
+
+/**
+ * Smí admin zasáhnout do cizího účtu (a jeho aut, žádostí, výpůjček)? Demo provozovatel je veřejný
+ * přístup, proto smí měnit jen demo účty; skutečné účty jen číst. Skutečný admin smí vše.
+ */
+export function canAdminModify(adminEmail: string, targetEmail: string | null | undefined): boolean {
+  return !isDemoEmail(adminEmail) || isDemoEmail(targetEmail);
+}

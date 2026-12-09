@@ -15,6 +15,7 @@ import {
   type ProtocolType,
 } from "@/lib/cars";
 import { db } from "@/lib/db";
+import { canAdminModify } from "@/lib/demo-account";
 import { bookings, carBlocks, carPhotos, cars, handoverProtocols, profiles, reviews } from "@/lib/schema";
 import { newPhotoKey, uploadUrl } from "@/lib/storage";
 
@@ -46,7 +47,10 @@ export async function saveProfile(form: FormData) {
 
 /** Admin: ověření uživatele (odznak „Ověřeno“). */
 export async function setVerified(userId: string, verified: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const [target] = await db().select({ email: profiles.email }).from(profiles).where(eq(profiles.userId, userId));
+  // Demo provozovatel (veřejný přístup) smí měnit jen demo účty, skutečné jen číst.
+  if (!canAdminModify(admin.email, target?.email)) throw new Error("Demo provozovatel může skutečné účty jen prohlížet");
   await db().update(profiles).set({ verified }).where(eq(profiles.userId, userId));
   revalidatePath("/admin");
 }

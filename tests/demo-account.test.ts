@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DEMO_ACCOUNTS, DEMO_EMAIL, isDemoEmail, resolveDemoLogin } from "../lib/demo-account.ts";
+import { DEMO_ACCOUNTS, DEMO_EMAIL, canAdminModify, isDemoEmail, resolveDemoLogin } from "../lib/demo-account.ts";
 
 test("demo / demo se přeloží na demo účet provozovatele s heslem z env", () => {
   assert.deepEqual(resolveDemoLogin("demo", "demo", "smyslene-heslo"), { email: DEMO_EMAIL, password: "smyslene-heslo" });
@@ -26,4 +26,12 @@ test("isDemoEmail pozná všechny demo účty", () => {
   assert.equal(isDemoEmail(DEMO_EMAIL), true);
   assert.equal(isDemoEmail("soused@hoppy-demo.cz"), false);
   assert.equal(isDemoEmail(undefined), false);
+});
+
+test("demo provozovatel smí měnit jen demo účty, skutečný admin vše", () => {
+  assert.equal(canAdminModify(DEMO_EMAIL, "jan@firma.cz"), false);
+  assert.equal(canAdminModify(DEMO_EMAIL, undefined), false);
+  assert.equal(canAdminModify(DEMO_EMAIL, "zajemce@hoppy-demo.cz"), true);
+  assert.equal(canAdminModify("admin@firma.cz", "jan@firma.cz"), true);
+  assert.equal(canAdminModify("admin@firma.cz", DEMO_EMAIL), true);
 });
