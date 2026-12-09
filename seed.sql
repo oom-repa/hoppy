@@ -1,8 +1,9 @@
 -- Fiktivní ukázková data: 6 aut ve 2 městech, 1 blokace, 2 rezervace (1 vrácená s hotovými protokoly a hodnocením).
--- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je scripts/seed.mjs).
--- Předpoklad: v appce jsou zaregistrované účty demo@, soused@, majitel@ a zajemce@hoppy-demo.cz (heslo demo účtů = env DEMO_PASSWORD).
--- Spouští se npm run db:seed; oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
--- Demo účet (demo / demo) je provozovatel; adminem ho dělá env ADMIN_EMAILS (sloupec is_admin se už nepoužívá).
+-- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je lib/demo-setup.mjs).
+-- Spouští se sám při buildu (scripts/demo-setup.mjs, po migracích) hned po založení demo účtů demo@, soused@,
+-- majitel@ a zajemce@hoppy-demo.cz (lib/demo-accounts.mjs); lokálně npm run db:seed.
+-- Oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
+-- Účet demo@ je provozovatel (demo3, alias demo); adminem je natvrdo v lib/auth.ts (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@hoppy-demo.cz');
@@ -13,7 +14,7 @@ DECLARE
   photos jsonb := '["seed/01-octavia.jpg", "seed/01-octavia.jpg", "seed/01-octavia.jpg", "seed/01-octavia.jpg"]';
 BEGIN
   IF demo IS NULL OR soused IS NULL THEN
-    RAISE EXCEPTION 'Nejdřív zaregistrujte demo@hoppy-demo.cz a soused@hoppy-demo.cz';
+    RAISE EXCEPTION 'Chybí demo účty demo@ a soused@hoppy-demo.cz (zakládá je lib/demo-setup.mjs)';
   END IF;
   IF EXISTS (SELECT 1 FROM cars WHERE owner_id IN (demo, soused)) THEN
     RAISE NOTICE 'seed: data už existují';
@@ -83,7 +84,7 @@ DECLARE
   fabia uuid;
 BEGIN
   IF majitel IS NULL OR zajemce IS NULL OR soused IS NULL THEN
-    RAISE EXCEPTION 'Nejdřív zaregistrujte majitel@, zajemce@ a soused@hoppy-demo.cz';
+    RAISE EXCEPTION 'Chybí demo účty majitel@, zajemce@ a soused@hoppy-demo.cz (zakládá je lib/demo-setup.mjs)';
   END IF;
   IF EXISTS (SELECT 1 FROM cars WHERE owner_id = majitel) THEN
     RAISE NOTICE 'seed: data demo rolí už existují';

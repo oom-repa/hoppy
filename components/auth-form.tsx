@@ -43,7 +43,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         type={mode === "sign-up" ? "email" : "text"}
         inputMode="email"
         autoComplete="username"
-        placeholder="E-mail"
+        placeholder={mode === "sign-in" ? "E-mail nebo demo jméno" : "E-mail"}
         required
         className="input"
       />
@@ -55,6 +55,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       {mode === "sign-in" && (
         <div className="mt-4 space-y-2 border-t border-stone-200 pt-4">
           <p className="text-sm font-semibold">Vyzkoušet bez registrace</p>
+          <p className="text-xs text-stone-500">
+            Nebo se přihlaste ručně: jméno {DEMO_ACCOUNTS.map((a) => a.login).join(", ")}, heslo {DEMO_PASSWORD_INPUT}.
+          </p>
           {DEMO_ACCOUNTS.map((account) => (
             <button
               key={account.login}
@@ -63,10 +66,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               onClick={() => send(account.login, DEMO_PASSWORD_INPUT)}
               className="btn w-full text-left"
             >
-              <span className="block font-medium">Vyzkoušet jako {account.role.toLowerCase()}</span>
-              <span className="block text-xs text-stone-500">
-                {account.description} · jméno {account.login}, heslo {DEMO_PASSWORD_INPUT}
+              <span className="block font-medium">
+                Vyzkoušet jako {account.role.toLowerCase()}{" "}
+                <span className="font-normal text-stone-500">
+                  ({account.login} – {account.role.toLowerCase()})
+                </span>
               </span>
+              <span className="block text-xs text-stone-500">{account.description}</span>
             </button>
           ))}
         </div>
