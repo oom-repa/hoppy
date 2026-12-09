@@ -1,5 +1,6 @@
-import { boolean, date, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import type { BlockReason, BookingStatus, CarStatus, Fuel, Gearbox, ProtocolType } from "./cars.ts";
+import type { FeedbackKind, FeedbackTopic } from "./feedback.ts";
 
 // Zrcadlí migrations/*.sql – tabulky se zakládají migracemi, ne Drizzlem.
 
@@ -78,6 +79,29 @@ export const handoverProtocols = pgTable("handover_protocols", {
   filledBy: text("filled_by").notNull(),
   confirmedBy: text("confirmed_by"),
   lockedAt: timestamp("locked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const feedback = pgTable("feedback", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").$type<FeedbackKind>().notNull(),
+  topic: text("topic").$type<FeedbackTopic>(),
+  bookingId: uuid("booking_id"),
+  carId: uuid("car_id"),
+  rating: smallint("rating"),
+  options: jsonb("options").$type<string[]>().notNull().default([]),
+  message: text("message"),
+  author: text("author"),
+  ref: text("ref"),
+  userId: text("user_id"),
+  userEmail: text("user_email"),
+  role: text("role"),
+  pageUrl: text("page_url"),
+  appVersion: text("app_version"),
+  userAgent: text("user_agent"),
+  viewport: text("viewport"),
+  lastError: text("last_error"),
+  githubIssueUrl: text("github_issue_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

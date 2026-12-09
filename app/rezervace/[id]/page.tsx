@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addReview, cancelBooking, confirmBooking, confirmProtocol } from "@/app/actions";
 import { Disclaimer } from "@/components/disclaimer";
+import { FeedbackQuestion } from "@/components/feedback";
 import { ProtocolForm } from "@/components/protocol-form";
 import { UserBadge } from "@/components/user-badge";
 import { requireProfile } from "@/lib/access";
@@ -24,7 +25,13 @@ type Data = NonNullable<Awaited<ReturnType<typeof getBookingForParty>>>;
 
 const STEPS = ["requested", "confirmed", "handed_over", "returned"] as const;
 
-export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function BookingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ nova?: string }>;
+}) {
   const profile = await requireProfile();
   const data = await getBookingForParty((await params).id, profile.userId);
   if (!data) notFound();
@@ -36,6 +43,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const km = pickup?.lockedAt && ret?.lockedAt ? kmSummary(pickup.odometer, ret.odometer, car.kmLimit, days) : null;
   const myReview = reviews.find((r) => r.authorId === profile.userId);
   const theirReview = reviews.find((r) => r.authorId !== profile.userId);
+  const justRequested = (await searchParams).nova === "1" && !isOwner;
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -56,6 +64,13 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             </li>
           ))}
         </ol>
+      )}
+
+      {justRequested && (
+        <>
+          <p className="card border-teal-200 text-sm">Žádost odešla. Vlastník ji teď přijme, nebo odmítne.</p>
+          <FeedbackQuestion topic="booking_trust" subjectId={booking.id} />
+        </>
       )}
 
       <div className="card grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">

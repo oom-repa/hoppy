@@ -49,7 +49,7 @@ export function CarForm({ car, update }: { car?: Car; update?: (form: FormData) 
         setProgress("Nahrávám fotky…");
         for (const key of await uploadPhotos(files)) form.append("photoKeys", key);
         setProgress("Ukládám auto…");
-        router.push(`/auto/${await createCar(form)}`);
+        router.push(`/auto/${await createCar(form)}?nove=1`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Nepovedlo se");
         setProgress("");
