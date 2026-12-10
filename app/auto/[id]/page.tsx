@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requestBooking } from "@/app/actions";
 import { AvailabilityCalendar } from "@/components/availability-calendar";
 import { Disclaimer } from "@/components/disclaimer";
+import { FeedbackQuestion } from "@/components/feedback";
 import { UserBadge } from "@/components/user-badge";
 import { currentUser } from "@/lib/auth";
 import {
@@ -29,7 +30,8 @@ export default async function CarPage({
   searchParams: Promise<Record<string, string | string[]>>;
 }) {
   const { id } = await params;
-  const { from, to } = parseFilters(await searchParams);
+  const query = await searchParams;
+  const { from, to } = parseFilters(query);
   const user = await currentUser();
   const car = await getPublicCar(id, user?.id);
   if (!car) notFound();
@@ -117,12 +119,15 @@ export default async function CarPage({
 
       <aside className="space-y-3">
         {isOwner ? (
-          <div className="card space-y-2">
-            <p>Toto je vaše auto.</p>
-            <Link href={`/moje-auta/${car.id}`} className="btn">
-              Upravit a kalendář
-            </Link>
-          </div>
+          <>
+            <div className="card space-y-2">
+              <p>{query.nove === "1" ? "Auto je zveřejněné." : "Toto je vaše auto."}</p>
+              <Link href={`/moje-auta/${car.id}`} className="btn">
+                Upravit a kalendář
+              </Link>
+            </div>
+            {query.nove === "1" && <FeedbackQuestion topic="car_trust" subjectId={car.id} />}
+          </>
         ) : car.status !== "active" ? (
           <p className="card">Auto teď není k dispozici.</p>
         ) : !user ? (

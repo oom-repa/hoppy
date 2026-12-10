@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CarCard } from "@/components/car-card";
+import { FeedbackQuestion } from "@/components/feedback";
 import { currentProfile } from "@/lib/access";
 import { FUELS, GEARBOXES, formatRange, parseFilters } from "@/lib/cars";
 import { ensureDemoData } from "@/lib/demo-data";
@@ -95,7 +96,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         {filters.from && filters.to && ` · volná ${formatRange(filters.from, filters.to)}`}
       </p>
       {results.length === 0 ? (
-        <p className="card text-center text-stone-600">Nic jsme nenašli. Zkuste jiný termín nebo uvolnit filtry.</p>
+        <div className="space-y-3">
+          <p className="card text-center text-stone-600">Nic jsme nenašli. Zkuste jiný termín nebo uvolnit filtry.</p>
+          <FeedbackQuestion topic="search_empty" />
+        </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((car) => (

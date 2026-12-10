@@ -194,7 +194,7 @@ export async function requestBooking(carId: string, form: FormData) {
     .insert(bookings)
     .values({ carId, ownerId: car.ownerId, renterId: profile.userId, dateFrom: from, dateTo: to, message: text(form, "message") })
     .returning({ id: bookings.id });
-  redirect(`/rezervace/${booking.id}`);
+  redirect(`/rezervace/${booking.id}?nova=1`);
 }
 
 async function partyBooking(bookingId: string, userId: string) {
