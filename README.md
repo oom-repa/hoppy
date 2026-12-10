@@ -58,7 +58,7 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 3. **Hledání** (`/`): město/část (bez diakritiky), termín od–do – ukáže jen auta volná v celém rozsahu, filtry převodovka, palivo, max. cena, počet míst.
 4. **Rezervace** (`/auto/[id]` → `/rezervace/[id]`): žádost s termínem a účelem cesty → vlastník přijme/odmítne. Po potvrzení se oběma stranám odkryjí kontakty, SPZ a místo předání. Stavy `requested → confirmed → handed_over → returned`, případně `cancelled`.
 5. **Předávací protokol**: při předání i vrácení jedna strana vyplní tachometr, nádrž (čtvrtiny), aspoň 4 fotky a poškození, druhá ho potvrdí → protokol se uzamkne a rezervace se posune. Po vrácení appka spočítá ujeté km a překročení limitu (jen informativně).
-6. **Hodnocení a důvěra**: po vrácení oboustranně 1–5 hvězd + text; průměr na profilu i u auta, počet úspěšných zápůjček, člen od, odznak „Ověřeno“ (admin v `/admin`; admina určuje env `ADMIN_EMAILS` – čárkami oddělený seznam e-mailů).
+6. **Hodnocení a důvěra**: po vrácení oboustranně 1–5 hvězd + text; průměr na profilu i u auta, počet úspěšných zápůjček, člen od, odznak „Ověřeno“ (admin v `/admin`; adminy určuje env `ADMIN_EMAILS` – čárkami oddělený seznam e-mailů – a demo provozovatel je admin natvrdo v `lib/auth.ts`).
 
 **Zpětná vazba:** tlačítko „Zpětná vazba“ vpravo dole na každé stránce (i bez přihlášení; Chyba / Nápad / Dojem, diktování, nepovinné „Kdo jste“) a jednou za návštěvu otázka ve správnou chvíli (`components/feedback.tsx`): po odeslání žádosti a po vložení auta „Co by vám dodalo jistotu (pojištění, kauce, ověření řidiče)?“ (palec, rychlé volby, věta; odpověď se uloží s `booking_id` / `car_id`), u hledání bez výsledku „Jaké auto, kdy a kde hledáte?“. Ukládá se do tabulky `feedback` a s `FEEDBACK_GITHUB_TOKEN` (jen právo zakládat issues v jednom repu) i jako issue do `FEEDBACK_GITHUB_REPO` (výchozí `oom-repa/zpetna-vazba`) se štítkem `hoppy`. Přikládá se stránka, verze (commit), účet a role, prohlížeč, okno a poslední chyba z konzole, nikdy obsah vložený do appky. Odkaz `?od=jmeno` se uloží do cookie a přidá se ke všemu, co ten člověk pošle.
 
@@ -71,8 +71,9 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 - `app/` – stránky, server actions (`app/actions.ts`), `app/api/health`
 - `lib/` – `cars.ts` (číselníky, termíny, cena, km, filtry; čistá logika), `queries.ts` (čtení), `access.ts` (profil přihlášeného), `storage.ts` (S3), `upload.ts` (zmenšení a nahrání fotek z prohlížeče), `schema.ts` (zrcadlí migrace)
 - `migrations/NNN_*.sql` + `scripts/migrate.mjs` – migrace (na Vercelu při produkčním buildu); nasazenou migraci needitovat, přidat novou
-- `seed.sql` + `seed/photos` + `npm run db:seed` – 6 fiktivních aut v Praze a Brně, 2 rezervace (1 vrácená s protokoly); fotky jsou generované ilustrace
-- `lib/demo-data.ts` – kdo nemá auto ani výpůjčku, dostane po přihlášení ukázkové auto, žádost o něj od souseda a svou žádost o sousedovo auto
+- `lib/demo-accounts.mjs` (seznam demo účtů), `lib/demo-account.ts` (překlad demo jména), `lib/demo-setup.mjs` + `scripts/demo-setup.mjs` – automatické založení demo účtů a seedu
+- `seed.sql` + `seed/photos` – 6 fiktivních aut v Praze a Brně, 2 rezervace (1 vrácená s protokoly) a data demo účtů rolí (2 auta majitele, schválená výpůjčka zájemce, čekající žádost); fotky jsou generované ilustrace
+- `lib/demo-data.ts` – kdo nemá auto ani výpůjčku (kromě demo účtů), dostane po přihlášení ukázkové auto, žádost o něj od souseda a svou žádost o sousedovo auto
 - `tests/` – `node --test`; `e2e/live.mjs` – průchod celým tokem na živé adrese (Playwright, zakládá fiktivní účty `e2e-*@hoppy-demo.cz`)
 
 ## Spuštění
@@ -81,8 +82,8 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 cp .env.example .env.local   # hodnoty z Neon konzole (Postgres, Auth, Storage)
 npm install
 npm run db:migrate
-npm run dev                  # zaregistrujte demo@ a soused@hoppy-demo.cz
-npm run db:seed
+npm run db:seed              # založí demo účty (heslo z DEMO_PASSWORD) a ukázková data; idempotentní
+npm run dev
 npm test && npm run lint && npm run build
 ```
 
@@ -94,4 +95,21 @@ Projekt napojený na repo, framework **Next.js** (výslovně), region `fra1`, bu
 
 Registrace jen pro pozvané: e-maily nebo domény (`@firma.cz`) z env `ALLOWED_EMAILS` (čárkami, typ *plain*; prázdné = nikdo, přihlášení existujících účtů funguje dál). Kontrolu v `app/api/auth` jde obejít přímým voláním Neon Auth, proto ji skutečně vynucuje blokující webhook Neon Auth `user.before_create` na `https://<adresa appky>/api/neon-auth-webhook` (*Settings → Better Auth → Webhooks*).
 
-Demo pro zájemce: přihlášení jménem `demo` a heslem `demo` server přeloží na demo účet `demo@hoppy-demo.cz` (`lib/demo-account.ts`); jeho heslo je jen v env `DEMO_PASSWORD` (ve Vercelu typ sensitive).
+### Demo přihlášení
+
+Na přihlašovací stránce jsou tlačítka „Vyzkoušet jako …“ (např. „Majitel Marek – majitel.marek“); ručně jde zadat jméno a heslo `demo`. Na každou roli je jeden personalizovaný účet:
+
+| Jméno | Heslo | Jméno v appce | Role a ukázková data |
+| --- | --- | --- | --- |
+| `zajemce.jan` | `demo` | Jan Veselý | zájemce se schválenou výpůjčkou Markova Golfu (může vyplnit předávací protokol) |
+| `majitel.marek` | `demo` | Marek Dvořák | majitel dvou aut s čekající žádostí od souseda |
+| `provozovatel` | `demo` | Provozovatel Hoppy | provozovatel – administrace a ověřování uživatelů (admin natvrdo v kódu) |
+
+Seznam je v `lib/demo-accounts.mjs`. Skryté aliasy (na stránce se neukazují): `demo` / `demo` = provozovatel, starší `demo1`–`demo3` = zájemce, majitel, provozovatel. Server (`app/api/auth`) přeloží demo jméno na skrytý technický e-mail účtu (`…@hoppy-demo.cz`, uživatel ho nevidí) a skutečné heslo z env `DEMO_PASSWORD` (sensitive, aspoň 8 znaků).
+
+**Účty vznikají samy, nic se neregistruje ani nespouští ručně:**
+
+1. Při produkčním buildu `vercel-build` po migracích běží `scripts/demo-setup.mjs` (`lib/demo-setup.mjs`): chybějící demo účty (včetně pomocného `soused@`, který v datech půjčuje a žádá o auta) založí přes sign-up endpoint Neon Auth (`<NEON_AUTH_BASE_URL>/sign-up/email`, Origin = produkční adresa z trusted domains). Kdyby sign-up selhal (např. blokující webhook starší nasazené verze), zapíše účet přímo do schématu `neon_auth` s hashem hesla ve formátu Better Auth (scrypt). Demo účty označí jako ověřené (`emailVerified`), takže je případné povinné ověření e-mailu neblokuje. Pak spustí idempotentní `seed.sql`, srovná jména demo účtů (v `neon_auth` i v profilech) podle `lib/demo-accounts.mjs` a nahraje fotky do Object Storage. Chyba build nezastaví, jen se vypíše.
+2. Pojistka: první demo přihlášení na instanci appky totéž zopakuje (chybějící účty založí, seed a jména doplní), takže přihlášení funguje, i když build účty založit nestihl.
+
+Demo účty nedostávají automatická ukázková data z `lib/demo-data.ts` (mají vlastní ze `seed.sql`) a registrace (i blokující webhook) je pro ně povolená i mimo `ALLOWED_EMAILS`.

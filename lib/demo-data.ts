@@ -1,10 +1,11 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { isDemoEmail } from "@/lib/demo-account";
 import { bookings, carPhotos, cars, profiles } from "@/lib/schema";
 
 // Ukázková data pro každého uživatele: kdo ještě nemá auto ani výpůjčku, dostane fiktivní auto
 // (s fotkou ze seedu), žádost o něj od souseda a svou čekající žádost o sousedovo auto.
-// Nabídka ostatních aut je sdílená ze seed.sql.
+// Nabídka ostatních aut je sdílená ze seed.sql. Demo účty rolí mají vlastní data ze seed.sql, ty se přeskakují.
 
 const SOUSED_EMAIL = "soused@hoppy-demo.cz";
 
@@ -20,8 +21,8 @@ async function hasAny(q: Query, userId: string) {
 }
 
 /** Idempotentní: zámek podle uživatele + kontrola v jedné transakci, takže ani souběžné načtení nezdvojí data. */
-export async function ensureDemoData(userId: string) {
-  if (await hasAny(db(), userId)) return;
+export async function ensureDemoData(userId: string, email: string) {
+  if (isDemoEmail(email) || (await hasAny(db(), userId))) return;
 
   await db().transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);

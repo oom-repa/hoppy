@@ -5,12 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "node scripts/migrate.mjs && next build",
+    "vercel-build": "node scripts/migrate.mjs && node scripts/demo-setup.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/*.test.ts",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:seed": "node scripts/seed.mjs"
+    "db:seed": "node scripts/demo-setup.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1185.0",

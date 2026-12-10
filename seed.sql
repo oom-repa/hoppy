@@ -1,7 +1,9 @@
 -- Fiktivní ukázková data: 6 aut ve 2 městech, 1 blokace, 2 rezervace (1 vrácená s hotovými protokoly a hodnocením).
--- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je scripts/seed.mjs).
--- Předpoklad: v appce jsou zaregistrované účty demo@hoppy-demo.cz a soused@hoppy-demo.cz.
--- Spouští se jednou: npm run db:seed. Demo účet je ověřený; adminem ho dělá env ADMIN_EMAILS (sloupec is_admin se už nepoužívá).
+-- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je lib/demo-setup.mjs).
+-- Spouští se sám při buildu (scripts/demo-setup.mjs, po migracích) hned po založení demo účtů demo@, soused@,
+-- majitel@ a zajemce@hoppy-demo.cz (lib/demo-accounts.mjs); lokálně npm run db:seed.
+-- Oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
+-- Účet demo@ je provozovatel (přihlášení `provozovatel`, alias demo); adminem je natvrdo v lib/auth.ts (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
   demo text := (SELECT id::text FROM neon_auth."user" WHERE email = 'demo@hoppy-demo.cz');
@@ -12,7 +14,7 @@ DECLARE
   photos jsonb := '["seed/01-octavia.jpg", "seed/01-octavia.jpg", "seed/01-octavia.jpg", "seed/01-octavia.jpg"]';
 BEGIN
   IF demo IS NULL OR soused IS NULL THEN
-    RAISE EXCEPTION 'Nejdřív zaregistrujte demo@hoppy-demo.cz a soused@hoppy-demo.cz';
+    RAISE EXCEPTION 'Chybí demo účty demo@ a soused@hoppy-demo.cz (zakládá je lib/demo-setup.mjs)';
   END IF;
   IF EXISTS (SELECT 1 FROM cars WHERE owner_id IN (demo, soused)) THEN
     RAISE NOTICE 'seed: data už existují';
@@ -20,7 +22,7 @@ BEGIN
   END IF;
 
   INSERT INTO profiles (user_id, name, email, phone, verified, is_admin) VALUES
-    (demo, 'Dana Demová', 'demo@hoppy-demo.cz', '+420 600 000 001', true, true),
+    (demo, 'Provozovatel Hoppy', 'demo@hoppy-demo.cz', '+420 600 000 001', true, true),
     (soused, 'Petr Soused', 'soused@hoppy-demo.cz', '+420 600 000 002', true, false)
   ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone,
     verified = EXCLUDED.verified, is_admin = EXCLUDED.is_admin;
@@ -54,7 +56,7 @@ BEGIN
   -- Vlastník má Fabii za týden na tři dny pro sebe.
   INSERT INTO car_blocks (car_id, date_from, date_to, reason) VALUES (fabia, current_date + 7, current_date + 9, 'own');
 
-  -- 1) Hotová zápůjčka: Dana si půjčila Octavii, oba protokoly uzamčené, oboustranné hodnocení.
+  -- 1) Hotová zápůjčka: provozovatel si půjčil Octavii, oba protokoly uzamčené, oboustranné hodnocení.
   INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
   VALUES (octavia, soused, demo, current_date - 21, current_date - 19, 'Víkend na chalupě v Krkonoších, 2 dospělí a pes v boxu.', 'returned')
   RETURNING id INTO done;
@@ -65,8 +67,54 @@ BEGIN
     (done, demo, soused, octavia, 5, 'Auto čisté a natankované, předání bez problémů.'),
     (done, soused, demo, NULL, 5, 'Vráceno včas a v pořádku, doporučuji.');
 
-  -- 2) Potvrzená budoucí rezervace: Petr si půjčí Danin Golf.
+  -- 2) Potvrzená budoucí rezervace: Petr si půjčí provozovatelův Golf.
   INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
   SELECT id, demo, soused, current_date + 14, current_date + 16, 'Cesta na svatbu do Olomouce.', 'confirmed'
   FROM cars WHERE owner_id = demo AND model = 'Golf';
+END $$;
+
+-- Demo účty rolí (lib/demo-accounts.mjs): majitel.marek (Marek Dvořák) se dvěma auty a čekající žádostí, zajemce.jan (Jan Veselý) se schválenou výpůjčkou
+-- majitelova auta. Zájemce tak může hned vyplnit předávací protokol a majitel ho potvrdit.
+DO $$
+DECLARE
+  majitel text := (SELECT id::text FROM neon_auth."user" WHERE email = 'majitel@hoppy-demo.cz');
+  zajemce text := (SELECT id::text FROM neon_auth."user" WHERE email = 'zajemce@hoppy-demo.cz');
+  soused text := (SELECT id::text FROM neon_auth."user" WHERE email = 'soused@hoppy-demo.cz');
+  golf uuid;
+  fabia uuid;
+BEGIN
+  IF majitel IS NULL OR zajemce IS NULL OR soused IS NULL THEN
+    RAISE EXCEPTION 'Chybí demo účty majitel@, zajemce@ a soused@hoppy-demo.cz (zakládá je lib/demo-setup.mjs)';
+  END IF;
+  IF EXISTS (SELECT 1 FROM cars WHERE owner_id = majitel) THEN
+    RAISE NOTICE 'seed: data demo rolí už existují';
+    RETURN;
+  END IF;
+
+  INSERT INTO profiles (user_id, name, email, phone, verified) VALUES
+    (majitel, 'Marek Dvořák', 'majitel@hoppy-demo.cz', '+420 600 000 003', true),
+    (zajemce, 'Jan Veselý', 'zajemce@hoppy-demo.cz', '+420 600 000 004', true)
+  ON CONFLICT (user_id) DO UPDATE SET name = EXCLUDED.name, phone = EXCLUDED.phone, verified = EXCLUDED.verified;
+
+  INSERT INTO cars (owner_id, make, model, year, fuel, gearbox, seats, city, district, price_day, price_weekend,
+                    deposit, km_limit, min_driver_age, no_smoking, no_pets, conditions, description, plate, pickup_place)
+  VALUES (majitel, 'Volkswagen', 'Golf Variant', 2020, 'nafta', 'manual', 5, 'Praha', 'Dejvice', 1000, 1700, 6000, 300, 21, true, false,
+          'vracet s plnou nádrží', 'Úsporné kombi s velkým kufrem, tempomat, Android Auto.', '1AX 0007', 'Fiktivní 4, Praha 6 – parkoviště u kostela')
+  RETURNING id INTO golf;
+  INSERT INTO cars (owner_id, make, model, year, fuel, gearbox, seats, city, district, price_day, price_weekend,
+                    deposit, km_limit, min_driver_age, no_smoking, no_pets, conditions, description, plate, pickup_place)
+  VALUES (majitel, 'Škoda', 'Fabia', 2019, 'benzin', 'manual', 5, 'Praha', 'Holešovice', 600, 1000, 3000, 200, 18, true, true,
+          '', 'Malé auto do města, parkovací senzory.', '1AX 0008', 'Ukázková 15, Praha 7 – dvůr, zazvonit na správce')
+  RETURNING id INTO fabia;
+  INSERT INTO car_photos (car_id, storage_key, position) VALUES
+    (golf, 'seed/03-golf.jpg', 0),
+    (fabia, 'seed/02-fabia.jpg', 0);
+
+  -- Schválená výpůjčka zájemce: majitelův Golf, předání zatím neproběhlo.
+  INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
+  VALUES (golf, majitel, zajemce, current_date + 3, current_date + 5, 'Služební cesta do Plzně, vrátím natankované.', 'confirmed');
+
+  -- Čekající žádost u majitele: soused chce Fabii.
+  INSERT INTO bookings (car_id, owner_id, renter_id, date_from, date_to, message, status)
+  VALUES (fabia, majitel, soused, current_date + 10, current_date + 12, 'Potřebuji odvézt nový nábytek a pár krabic.', 'requested');
 END $$;
