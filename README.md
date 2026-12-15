@@ -51,6 +51,41 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text ukazuje appka na stránce **„O tomto demu“** (`/o-demu`, odkaz v horní liště i na přihlašovací stránce; `app/o-demu/page.tsx`). Při změně upravit obojí.
+
+Hoppy je půjčovna aut mezi sousedy: kdo má auto a zrovna ho nepotřebuje, nabídne ho; kdo auto potřebuje jen občas, půjčí si ho od někoho v okolí. Appka řeší inzerát, hledání volného auta, žádost o půjčení, předávací protokol a hodnocení. Všechna auta, lidé, SPZ, telefony a adresy jsou vymyšlené, fotky aut jsou generované ilustrace.
+
+**Role a demo účty** (heslo `demo`, na přihlášení tlačítka „Vyzkoušet jako …“):
+- **Zájemce** (Jan Veselý, `zajemce.jan`) – chce si půjčit auto, má jednu schválenou výpůjčku.
+- **Majitel** (Marek Dvořák, `majitel.marek`) – nabízí dvě auta, čeká na něj žádost o půjčení.
+- **Provozovatel** (`provozovatel`) – administrace a ověřování uživatelů.
+
+**Co opravdu funguje**
+- Inzerát auta s 1–6 fotkami (fotky se opravdu nahrávají a ukládají), cenou, limitem km a podmínkami.
+- Kalendář dostupnosti: majitel blokuje termíny, potvrzené rezervace blokují samy.
+- Hledání podle města a termínu ukáže jen auta volná v celém rozsahu; filtry převodovka, palivo, cena, počet míst.
+- Žádost o půjčení, přijetí nebo odmítnutí majitelem; po přijetí se oběma stranám odkryjí kontakty, SPZ a místo předání.
+- Kolize termínů nejsou možné: překrývající se čekající žádosti se při přijetí samy zruší.
+- Předávací protokol při předání i vrácení (tachometr, nádrž, aspoň 4 fotky, poškození); po potvrzení druhou stranou se uzamkne a appka spočítá ujeté km a překročení limitu.
+- Hodnocení hvězdami oběma směry, průměr na profilu i u auta; odznak „Ověřeno“ od provozovatele.
+- Tlačítko „Zpětná vazba“ vpravo dole ukládá připomínky.
+
+**Co je simulované nebo chybí**
+- Soused Petr je pomocná postava: jeho auta a žádosti jsou připravené předem, za něj se přihlásit nedá a na žádosti sám nereaguje.
+- Platba, kauce, smlouva a pojištění se v appce neřeší, strany si je sjednávají mimo platformu (kauce je u auta jen informativně).
+- Žádné e-mailové ani SMS upozornění – o nové žádosti se člověk dozví, až se přihlásí.
+- Chybí ověřování řidičských průkazů, chat, sledování polohy a mobilní appka.
+- Registrace je jen pro pozvané; na vyzkoušení slouží demo účty.
+
+**Ukázka za pět minut**
+1. Na přihlášení klikněte na „Vyzkoušet jako Majitel Marek“. V „Moje auta“ čeká žádost od souseda Petra o Fabii – přijměte ji. Hned se odkryje kontakt a místo předání.
+2. V „Hledat auto“ zadejte Praha a termín: ukážou se jen volná auta. V detailu auta je kalendář a SPZ ani adresa vidět nejsou.
+3. Odhlaste se a přihlaste jako Zájemce Jan. V „Moje výpůjčky“ otevřete schválenou výpůjčku Golfu a vyplňte předávací protokol (tachometr, nádrž, 4 fotky z mobilu nebo počítače).
+4. Přihlaste se znovu jako Majitel Marek a protokol potvrďte: uzamkne se a výpůjčka je „Předáno“. Vrácení probíhá stejně, pak se obě strany ohodnotí.
+5. Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut.
+
 ## Jak to funguje
 
 1. **Auto** (`/nabidnout`): značka, model, rok, palivo, převodovka, místa, SPZ, 1–6 fotek (zmenšení v prohlížeči, nahrání přímo do Object Storage), město/část, cena za den a víkend, kauce (informativně), limit km/den, podmínky, popis, stav aktivní/skryté.

@@ -32,6 +32,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {profile.isAdmin && <Link href="/admin">Admin</Link>}
               </>
             )}
+            <Link href="/o-demu" className="text-stone-500">
+              O tomto demu
+            </Link>
             <span className="ml-auto flex gap-3">
               {profile ? (
                 <>
