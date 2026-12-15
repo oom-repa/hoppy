@@ -84,7 +84,16 @@ Hoppy je půjčovna aut mezi sousedy: kdo má auto a zrovna ho nepotřebuje, nab
 2. V „Hledat auto“ zadejte Praha a termín: ukážou se jen volná auta. V detailu auta je kalendář a SPZ ani adresa vidět nejsou.
 3. Odhlaste se a přihlaste jako Zájemce Jan. V „Moje výpůjčky“ otevřete schválenou výpůjčku Golfu a vyplňte předávací protokol (tachometr, nádrž, 4 fotky z mobilu nebo počítače).
 4. Přihlaste se znovu jako Majitel Marek a protokol potvrďte: uzamkne se a výpůjčka je „Předáno“. Vrácení probíhá stejně, pak se obě strany ohodnotí.
-5. Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut.
+5. Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut. Po ukázce tamtéž (nebo dole na stránce „O tomto demu“) „Přegenerovat demo data“ vrátí demo do výchozího stavu.
+
+### Přegenerovat demo data
+
+Tlačítko **„Přegenerovat demo data“** (v `/admin` a pro provozovatele i na `/o-demu`; server action `resetDemoData` v `app/actions.ts`) po potvrzení smaže všechna demo data a nahraje výchozí sadu znovu – opakovat jde kdykoli. Lokálně totéž `npm run db:reset-demo`.
+
+- Smaže se vše, co patří účtům s e-mailem `@hoppy-demo.cz` (demo role, pomocný soused, fiktivní účty z testů `e2e-…`): auta, fotky v DB, blokace, rezervace, protokoly, hodnocení a profily, včetně žádostí skutečných uživatelů o demo auta. Účty z testů se smažou i z `neon_auth`. Skutečné účty a jejich auta zůstanou (`wipeDemoData` v `lib/demo-setup.mjs`).
+- Pak proběhne totéž co při buildu: chybějící demo účty všech rolí se založí, `seed.sql` nahraje výchozí data s termíny relativně k dnešku (`current_date`), jména se srovnají. Demo účty rolí se nemažou, takže přihlášení vydrží.
+- Seed nesmí obsahovat testovací zbytky (`TEST`, `E2E`, náhodné řetězce) ani pevná data – hlídá to `tests/demo-seed.test.ts`.
+- Automatické testy: `npm test` do databáze nesahá; `e2e/live.mjs` zakládá jen účty `e2e-…@hoppy-demo.cz` a s `DATABASE_URL` po sobě na konci uklidí.
 
 ## Jak to funguje
 

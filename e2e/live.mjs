@@ -1,4 +1,6 @@
 // E2E na živé adrese (Playwright, mimo npm test): BASE=https://… PW=<heslo pro nové e2e účty> node e2e/live.mjs
+// Zakládá jen fiktivní účty e2e-…@hoppy-demo.cz. S DATABASE_URL po sobě na konci uklidí (účty i jejich data);
+// jinak je smaže tlačítko „Přegenerovat demo data“ v administraci.
 import { chromium } from "playwright";
 const BASE = process.env.BASE, PW = process.env.PW, run = Date.now().toString(36);
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -79,3 +81,8 @@ await owner.goto(bookingUrl, { waitUntil: "networkidle" }); await click(owner, "
 await go(anon, carUrl); ok((await text(anon)).includes("★ 4,0"), "hodnocení se propsalo do auta");
 await go(anon, "/"); ok((await anon.locator("text=Platbu, kauci, smlouvu a pojištění").count()) > 0, "věta o platbě mimo platformu viditelná");
 await b.close(); console.log("E2E HOTOVO");
+if (process.env.DATABASE_URL) {
+  const { default: pg } = await import("pg"); const { wipeDemoData } = await import("../lib/demo-setup.mjs");
+  const c = new pg.Client({ connectionString: process.env.DATABASE_URL.replace("-pooler.", ".") }); await c.connect();
+  try { await wipeDemoData(c, { onlyTests: true }); console.log("E2E úklid hotov"); } finally { await c.end(); }
+}

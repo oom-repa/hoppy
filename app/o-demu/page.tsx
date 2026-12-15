@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ResetDemoButton } from "@/components/reset-demo-button";
+import { currentProfile } from "@/lib/access";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_INPUT } from "@/lib/demo-account";
 
 export const metadata: Metadata = { title: "O tomto demu – Hoppy" };
@@ -31,10 +33,11 @@ const STEPS = [
   "V „Hledat auto“ zadejte Praha a termín: ukážou se jen volná auta. V detailu auta je kalendář a SPZ ani adresa vidět nejsou.",
   "Odhlaste se a přihlaste jako Zájemce Jan. V „Moje výpůjčky“ otevřete schválenou výpůjčku Golfu a vyplňte předávací protokol (tachometr, nádrž, 4 fotky z mobilu nebo počítače).",
   "Přihlaste se znovu jako Majitel Marek a protokol potvrďte: uzamkne se a výpůjčka je „Předáno“. Vrácení probíhá stejně, pak se obě strany ohodnotí.",
-  "Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut.",
+  "Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut. Po ukázce tamtéž (nebo dole na této stránce) „Přegenerovat demo data“ vrátí demo do výchozího stavu.",
 ];
 
-export default function AboutDemoPage() {
+export default async function AboutDemoPage({ searchParams }: { searchParams: Promise<{ pregenerovano?: string }> }) {
+  const [profile, { pregenerovano }] = await Promise.all([currentProfile(), searchParams]);
   return (
     <article className="max-w-3xl space-y-6">
       <div>
@@ -86,6 +89,20 @@ export default function AboutDemoPage() {
             <li key={item}>{item}</li>
           ))}
         </ol>
+      </section>
+
+      <section className="card space-y-2 text-sm">
+        <h2 className="font-semibold">Vrátit demo do výchozího stavu</h2>
+        <p className="muted">
+          Po ukázkách zůstávají v demu rozpracované žádosti a změněná auta. „Přegenerovat demo data“ je smaže (i zbytky
+          z automatických testů) a nahraje výchozí ukázku znovu, s termíny podle dnešního data. Demo účty zůstanou.
+        </p>
+        {pregenerovano && <p className="rounded-md bg-teal-50 px-3 py-2 text-teal-900">Hotovo, demo je ve výchozím stavu.</p>}
+        {profile?.isAdmin ? (
+          <ResetDemoButton back="/o-demu" />
+        ) : (
+          <p>Tlačítko vidí provozovatel – přihlaste se jako Provozovatel.</p>
+        )}
       </section>
     </article>
   );

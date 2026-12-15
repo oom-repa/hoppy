@@ -2,7 +2,8 @@
 -- Fotky jsou vlastní generované ilustrace v seed/photos (nahraje je lib/demo-setup.mjs).
 -- Spouští se sám při buildu (scripts/demo-setup.mjs, po migracích) hned po založení demo účtů demo@, soused@,
 -- majitel@ a zajemce@hoppy-demo.cz (lib/demo-accounts.mjs); lokálně npm run db:seed.
--- Oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB.
+-- Oba bloky jsou idempotentní, takže jde pustit znovu i nad už naplněnou DB. Všechna data jsou relativně k dnešku (current_date).
+-- Přegenerování (tlačítko v administraci, npm run db:reset-demo) demo data smaže a tenhle seed pustí znovu.
 -- Účet demo@ je provozovatel (přihlášení `provozovatel`, alias demo); adminem je natvrdo v lib/auth.ts (sloupec is_admin se už nepoužívá).
 DO $$
 DECLARE
@@ -39,7 +40,7 @@ BEGIN
       (soused, 'Hyundai', 'Tucson', 2022, 'hybrid', 'automat', 5, 'Brno', 'Žabovřesky', 1400, 2400, 10000, 300, 25, true, false,
        '', 'SUV na hory, 4x4, střešní box na požádání.', '6BX 0004', 'Smyšlená 21, Brno – dvůr za domem'),
       (demo, 'Hyundai', 'Ioniq Electric', 2020, 'elektro', 'automat', 5, 'Brno', 'Královo Pole', 950, 1600, 5000, 0, 21, true, true,
-       'vracet nabité aspoň na 50 %', 'Elektromobil, dojezd kolem 250 km, kabel Type 2 v kufru.', '6BX 0005', 'Testovací 5, Brno – podzemní garáž, místo 14'),
+       'vracet nabité aspoň na 50 %', 'Elektromobil, dojezd kolem 250 km, kabel Type 2 v kufru.', '6BX 0005', 'Vymyšlená 5, Brno – podzemní garáž, místo 14'),
       (soused, 'Volkswagen', 'Transporter', 2017, 'nafta', 'manual', 9, 'Brno', 'Líšeň', 1500, NULL, 10000, 300, 25, false, false,
        'jen se zkušeností s dodávkou', 'Devítimístná dodávka pro sportovní týmy a velké rodiny.', '6BX 0006', 'Pokusná 1, Brno – parkoviště u obchodu')
     RETURNING id, model

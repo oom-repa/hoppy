@@ -6,6 +6,9 @@ const nextConfig: NextConfig = {
   // Pojistka při prvním demo přihlášení spouští seed.sql a nahrává seed/photos (lib/demo-setup.mjs).
   outputFileTracingIncludes: {
     "/api/auth/*": ["./seed.sql", "./seed/photos/*"],
+    // Tlačítko „Přegenerovat demo data“ (server action resetDemoData) spouští seed.sql znovu.
+    "/admin": ["./seed.sql"],
+    "/o-demu": ["./seed.sql"],
   },
   turbopack: {
     rules: {
