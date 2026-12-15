@@ -51,6 +51,50 @@ Majitelé aut a lidé, kteří si chtějí auto půjčit od souseda. Nejde o rod
 - Rozhoduje, jestli prototyp ukáže podnikatelský potenciál nápadu.
 - Repo je veřejné: žádná tajemství, v seedu jen vymyšlená data.
 
+## Demo
+
+Stejný text ukazuje appka na stránce **„O tomto demu“** (`/o-demu`, odkaz v horní liště i na přihlašovací stránce; `app/o-demu/page.tsx`). Při změně upravit obojí.
+
+Hoppy je půjčovna aut mezi sousedy: kdo má auto a zrovna ho nepotřebuje, nabídne ho; kdo auto potřebuje jen občas, půjčí si ho od někoho v okolí. Appka řeší inzerát, hledání volného auta, žádost o půjčení, předávací protokol a hodnocení. Všechna auta, lidé, SPZ, telefony a adresy jsou vymyšlené, fotky aut jsou generované ilustrace.
+
+**Role a demo účty** (heslo `demo`, na přihlášení tlačítka „Vyzkoušet jako …“):
+- **Zájemce** (Jan Veselý, `zajemce.jan`) – chce si půjčit auto, má jednu schválenou výpůjčku.
+- **Majitel** (Marek Dvořák, `majitel.marek`) – nabízí dvě auta, čeká na něj žádost o půjčení.
+- **Provozovatel** (`provozovatel`) – administrace a ověřování uživatelů.
+
+**Co opravdu funguje**
+- Inzerát auta s 1–6 fotkami (fotky se opravdu nahrávají a ukládají), cenou, limitem km a podmínkami.
+- Kalendář dostupnosti: majitel blokuje termíny, potvrzené rezervace blokují samy.
+- Hledání podle města a termínu ukáže jen auta volná v celém rozsahu; filtry převodovka, palivo, cena, počet míst.
+- Žádost o půjčení, přijetí nebo odmítnutí majitelem; po přijetí se oběma stranám odkryjí kontakty, SPZ a místo předání.
+- Kolize termínů nejsou možné: překrývající se čekající žádosti se při přijetí samy zruší.
+- Předávací protokol při předání i vrácení (tachometr, nádrž, aspoň 4 fotky, poškození); po potvrzení druhou stranou se uzamkne a appka spočítá ujeté km a překročení limitu.
+- Hodnocení hvězdami oběma směry, průměr na profilu i u auta; odznak „Ověřeno“ od provozovatele.
+- Tlačítko „Zpětná vazba“ vpravo dole ukládá připomínky.
+
+**Co je simulované nebo chybí**
+- Soused Petr je pomocná postava: jeho auta a žádosti jsou připravené předem, za něj se přihlásit nedá a na žádosti sám nereaguje.
+- Platba, kauce, smlouva a pojištění se v appce neřeší, strany si je sjednávají mimo platformu (kauce je u auta jen informativně).
+- Žádné e-mailové ani SMS upozornění – o nové žádosti se člověk dozví, až se přihlásí.
+- Chybí ověřování řidičských průkazů, chat, sledování polohy a mobilní appka.
+- Registrace je jen pro pozvané; na vyzkoušení slouží demo účty.
+
+**Ukázka za pět minut**
+1. Na přihlášení klikněte na „Vyzkoušet jako Majitel Marek“. V „Moje auta“ čeká žádost od souseda Petra o Fabii – přijměte ji. Hned se odkryje kontakt a místo předání.
+2. V „Hledat auto“ zadejte Praha a termín: ukážou se jen volná auta. V detailu auta je kalendář a SPZ ani adresa vidět nejsou.
+3. Odhlaste se a přihlaste jako Zájemce Jan. V „Moje výpůjčky“ otevřete schválenou výpůjčku Golfu a vyplňte předávací protokol (tachometr, nádrž, 4 fotky z mobilu nebo počítače).
+4. Přihlaste se znovu jako Majitel Marek a protokol potvrďte: uzamkne se a výpůjčka je „Předáno“. Vrácení probíhá stejně, pak se obě strany ohodnotí.
+5. Jako Provozovatel otevřete „Admin“ a ověřte uživatele: odznak „Ověřeno“ se ukáže na jeho profilu i u jeho aut. Po ukázce tamtéž (nebo dole na stránce „O tomto demu“) „Přegenerovat demo data“ vrátí demo do výchozího stavu.
+
+### Přegenerovat demo data
+
+Tlačítko **„Přegenerovat demo data“** (v `/admin` a pro provozovatele i na `/o-demu`; server action `resetDemoData` v `app/actions.ts`) po potvrzení smaže všechna demo data a nahraje výchozí sadu znovu – opakovat jde kdykoli. Lokálně totéž `npm run db:reset-demo`.
+
+- Smaže se vše, co patří účtům s e-mailem `@hoppy-demo.cz` (demo role, pomocný soused, fiktivní účty z testů `e2e-…`): auta, fotky v DB, blokace, rezervace, protokoly, hodnocení a profily, včetně žádostí skutečných uživatelů o demo auta. Účty z testů se smažou i z `neon_auth`. Skutečné účty a jejich auta zůstanou (`wipeDemoData` v `lib/demo-setup.mjs`).
+- Pak proběhne totéž co při buildu: chybějící demo účty všech rolí se založí, `seed.sql` nahraje výchozí data s termíny relativně k dnešku (`current_date`), jména se srovnají. Demo účty rolí se nemažou, takže přihlášení vydrží.
+- Seed nesmí obsahovat testovací zbytky (`TEST`, `E2E`, náhodné řetězce) ani pevná data – hlídá to `tests/demo-seed.test.ts`.
+- Automatické testy: `npm test` do databáze nesahá; `e2e/live.mjs` zakládá jen účty `e2e-…@hoppy-demo.cz` a s `DATABASE_URL` po sobě na konci uklidí.
+
 ## Jak to funguje
 
 1. **Auto** (`/nabidnout`): značka, model, rok, palivo, převodovka, místa, SPZ, 1–6 fotek (zmenšení v prohlížeči, nahrání přímo do Object Storage), město/část, cena za den a víkend, kauce (informativně), limit km/den, podmínky, popis, stav aktivní/skryté.

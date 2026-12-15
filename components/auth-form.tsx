@@ -72,6 +72,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               <span className="block text-xs text-stone-500">{account.description}</span>
             </button>
           ))}
+          <Link href="/o-demu" className="block text-sm text-teal-800">
+            Co demo umí a jak ho předvést →
+          </Link>
         </div>
       )}
       {mode === "sign-up" ? (

@@ -2,7 +2,9 @@
 
 import { and, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import pg from "pg";
 import { requireProfile } from "@/lib/access";
 import { requireAdmin } from "@/lib/auth";
 import {
@@ -16,6 +18,7 @@ import {
 } from "@/lib/cars";
 import { db } from "@/lib/db";
 import { canAdminModify } from "@/lib/demo-account";
+import { ensureDemoSetup } from "@/lib/demo-setup.mjs";
 import { bookings, carBlocks, carPhotos, cars, handoverProtocols, profiles, reviews } from "@/lib/schema";
 import { newPhotoKey, uploadUrl } from "@/lib/storage";
 
@@ -53,6 +56,32 @@ export async function setVerified(userId: string, verified: boolean) {
   if (!canAdminModify(admin.email, target?.email)) throw new Error("Demo provozovatel může skutečné účty jen prohlížet");
   await db().update(profiles).set({ verified }).where(eq(profiles.userId, userId));
   revalidatePath("/admin");
+}
+
+/**
+ * Admin (i demo provozovatel): „Přegenerovat demo data“ – smaže všechna demo data včetně zbytků z testů
+ * a nahraje výchozí sadu znovu (chybějící demo účty založí, termíny relativně k dnešku). Logika v lib/demo-setup.mjs.
+ */
+export async function resetDemoData(form: FormData) {
+  await requireAdmin();
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL!.replace("-pooler.", ".") });
+  await client.connect();
+  try {
+    await ensureDemoSetup(client, {
+      authBaseUrl: process.env.NEON_AUTH_BASE_URL,
+      origin,
+      password: process.env.DEMO_PASSWORD,
+      photos: false, // fotky ze seedu už v Object Storage jsou (nahrál je build)
+      reset: true,
+    });
+  } finally {
+    await client.end().catch(() => {});
+  }
+  revalidatePath("/", "layout");
+  const back = text(form, "back");
+  redirect(`${back.startsWith("/") && !back.startsWith("//") ? back : "/admin"}?pregenerovano=1`);
 }
 
 // --- Fotky ---
