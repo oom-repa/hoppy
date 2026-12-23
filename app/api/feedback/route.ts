@@ -14,6 +14,7 @@ import {
   type FeedbackRecord,
 } from "@/lib/feedback";
 import { bookings, cars, feedback } from "@/lib/schema";
+import { GITHUB_TIMEOUT_MS, takeFeedbackSlot } from "@/lib/feedback-limit";
 
 /**
  * Zpětná vazba (i od nepřihlášených): uloží se do tabulky `feedback` a založí se issue
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
   if (!input) return Response.json({ ok: false, error: "Napište prosím pár slov." }, { status: 400 });
 
   const user = await currentUser().catch(() => null);
+  const limited = await takeFeedbackSlot(db(), request.headers, user?.id);
+  if (limited) return Response.json({ ok: false, error: limited }, { status: 429 });
   const ref = cleanRef((await cookies()).get(REF_COOKIE)?.value);
   const record: FeedbackRecord = {
     ...input,
@@ -88,6 +91,7 @@ async function createIssue(record: FeedbackRecord): Promise<string | null> {
   try {
     const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: "POST",
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
